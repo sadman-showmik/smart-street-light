@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Street Light – Local Dashboard</title>
+<style>
+ :root{--bg:#0D1B2A;--card:#1A3346;--line:#314E60;--deep:#07121D;--txt:#F5F8FA;--muted:#B1C1CD;--teal:#00AAA0;--mint:#60DCD2;--amber:#FFBE55;--red:#FF7B7B}
+ *{box-sizing:border-box}
+ body{margin:0;background:var(--bg);color:var(--txt);font-family:Arial,Helvetica,sans-serif}
+ .wrap{max-width:1100px;margin:0 auto;padding:24px 22px 40px}
+ .top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+ .tag{color:var(--teal);font-weight:bold;font-size:12px;letter-spacing:1.5px}
+ h1{margin:6px 0 4px;font-size:28px}
+ h2{font-size:13px;color:var(--muted);letter-spacing:1.5px;margin:26px 0 10px}
+ .conn{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+ button{font:inherit;font-weight:bold;border:0;border-radius:9px;padding:10px 16px;cursor:pointer;background:var(--teal);color:var(--bg)}
+ button.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+ button:disabled{opacity:.45;cursor:default}
+ .pill{font-size:13px;padding:6px 12px;border-radius:20px;border:1px solid var(--line);color:var(--muted)}
+ .pill.ok{color:var(--mint);border-color:var(--teal)} .pill.bad{color:var(--red);border-color:var(--red)}
+ .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+ .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+ .lbl{font-size:12px;font-weight:bold;color:var(--teal);letter-spacing:1px}
+ .val{font-size:28px;font-weight:bold;margin-top:6px}
+ .val.sm{font-size:22px}
+ .sub{color:var(--muted);font-size:13px;margin-top:6px;line-height:1.4}
+ .on{color:var(--amber)} .off{color:var(--mint)} .bad{color:var(--red)}
+ .hero{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}
+ .big{text-align:center;padding:26px 18px}
+ .big .val{font-size:64px;letter-spacing:1px}
+ .lamp{display:flex;align-items:center;justify-content:center;gap:22px}
+ .bulb{width:86px;height:86px;border-radius:50%;background:#22384A;border:3px solid var(--line);transition:all .3s;flex:none}
+ .bulb.lit{background:var(--amber);border-color:#FFD58A;box-shadow:0 0 40px 10px rgba(255,190,85,.45)}
+ canvas{width:100%;height:170px;display:block}
+ .bar{height:10px;border-radius:5px;background:var(--line);margin-top:10px;overflow:hidden}
+ .bar>div{height:100%;width:0;background:var(--teal);transition:width .4s}
+ .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+ input[type=number]{font:inherit;width:110px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--deep);color:var(--txt)}
+ label{font-size:14px;color:var(--muted)}
+ .log{background:var(--deep);border:1px solid var(--line);border-radius:16px;padding:14px;font-family:'Courier New',monospace;font-size:13px;white-space:pre;overflow:auto;height:190px;color:#D8E2EA}
+ .note{background:#3A2A12;border:1px solid var(--amber);border-radius:12px;padding:12px 16px;font-size:14px;margin-top:16px;display:none}
+ .mono{font-family:'Courier New',monospace}
+ .hidden{display:none}
+ table.res{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+ table.res td,table.res th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
+ table.res th{color:var(--muted);font-weight:normal}
+ @media(max-width:760px){.hero{grid-template-columns:1fr}.big .val{font-size:48px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top">
+  <div>
+   <div class="tag">SMART AUTOMATIC STREET LIGHT • LOCAL DASHBOARD</div>
+   <h1>How long the light was on — and what it cost</h1>
+   <div class="sub" style="font-size:15px">Rule: the LED turns on only when it is <b style="color:var(--amber)">DARK AND motion is detected</b>.</div>
+  </div>
+  <div class="conn">
+   <button id="btnConnect">Connect to board</button>
+   <button id="btnDemo" class="ghost">Demo mode</button>
+   <span id="connState" class="pill">Not connected</span>
+  </div>
+ </div>
+ <div id="noSerial" class="note">This browser cannot open COM ports. Open this file in <b>Google Chrome</b> or <b>Microsoft Edge</b> on a computer.</div>
+ <div id="hint" class="note" style="display:block">Upload <b>firmware/StreetLight/StreetLight.ino</b>, <b>close the Arduino Serial Monitor</b>, then click <b>Connect to board</b> and pick the board's COM port. No board? Try <b>Demo mode</b>.</div>
+
+ <h2>LIVE STATE</h2>
+ <div class="hero">
+  <div class="card big">
+   <div class="lbl" id="bigLbl">LIGHT WAS ON FOR</div>
+   <div class="val" id="session">--:--:--</div>
+   <div class="sub" id="bigSub">waiting for data…</div>
+  </div>
+  <div class="card lamp">
+   <div class="bulb" id="bulb"></div>
+   <div>
+    <div class="lbl">LED</div><div class="val" id="led">--</div>
+    <div class="sub" id="ledWhy"></div>
+    <div class="sub">state: <span class="mono" id="state">--</span></div>
+   </div>
+  </div>
+ </div>
+
+ <div class="grid" style="margin-top:14px">
+  <div class="card"><div class="lbl">AMBIENT (LDR)</div><div class="val" id="amb">--</div><div class="sub" id="adc">filtered ADC --</div></div>
+  <div class="card"><div class="lbl">MOTION (PIR)</div><div class="val" id="mot">--</div><div class="sub" id="motSub"></div></div>
+  <div class="card"><div class="lbl">TOTAL ON TIME</div><div class="val" id="total">--:--:--</div><div class="sub" id="count">-- switch-ons</div></div>
+  <div class="card"><div class="lbl">UPTIME</div><div class="val" id="uptime">--:--:--</div><div class="sub" id="sleepTxt">since the board started</div></div>
+ </div>
+
+ <h2>LIGHT LEVEL • LAST 2 MINUTES</h2>
+ <div class="card"><canvas id="chart" width="1050" height="170"></canvas>
+  <div class="sub"><span style="color:#7F95A6">■</span> raw ADC &nbsp; <span style="color:var(--mint)">■</span> filtered ADC &nbsp; <span style="color:var(--amber)">- -</span> dark &lt; 850 &nbsp; <span style="color:#7F95A6">- -</span> bright &gt; 900 &nbsp; <span style="color:#8A8F6A">▮</span> LED on</div>
+ </div>
+
+ <h2>ENERGY AND COST</h2>
+ <div class="grid">
+  <div class="card"><div class="lbl">ENERGY USED</div><div class="val" id="energy">--</div><div class="sub" id="energySub"></div></div>
+  <div class="card"><div class="lbl">COST</div><div class="val" id="cost">--</div><div class="sub">each second priced at the price set at that moment</div></div>
+  <div class="card"><div class="lbl">COST PER HOUR</div><div class="val" id="perHour">--</div><div class="sub" id="perHourSub"></div></div>
+  <div class="card"><div class="lbl">ELECTRICITY PRICE</div><div class="val" id="price">--</div><div class="sub" id="priceSub">set below</div></div>
+ </div>
+
+ <div id="pirBox" class="hidden">
+  <h2>SAVED BY THE MOTION SENSOR</h2>
+  <div class="grid">
+   <div class="card"><div class="lbl">LDR ONLY (ON WHENEVER DARK)</div><div class="val" id="dEnergy">--</div><div class="sub" id="dCost"></div>
+    <div class="bar"><div id="barDark" style="background:var(--amber)"></div></div></div>
+   <div class="card"><div class="lbl">LDR + PIR (ACTUAL)</div><div class="val" id="pEnergy">--</div><div class="sub" id="pCost"></div>
+    <div class="bar"><div id="barPir"></div></div></div>
+   <div class="card"><div class="lbl">SAVED</div><div class="val" id="saved">--</div><div class="sub" id="savedSub"></div></div>
+  </div>
+ </div>
+
+ <h2>COMMUNICATION QUALITY</h2>
+ <div class="grid">
+  <div class="card"><div class="lbl">DATA LINES OK</div><div class="val" id="cOk">0</div><div class="sub" id="cRate">-- lines/s</div></div>
+  <div class="card"><div class="lbl">CHECKSUM ERRORS</div><div class="val" id="cBad">0</div><div class="sub">corrupted lines rejected</div></div>
+  <div class="card"><div class="lbl">LOST LINES</div><div class="val" id="cLost">0</div><div class="sub">gaps in the sequence number</div></div>
+  <div class="card"><div class="lbl">ROUND-TRIP LATENCY</div><div class="val sm" id="cRtt">--</div><div class="sub" id="cRttSub">press “Latency test”</div></div>
+ </div>
+
+ <h2>MEASUREMENTS FOR THE REPORT</h2>
+ <div class="card">
+  <div class="row">
+   <button id="btnNoise" class="ghost">Noise test (30 s)</button>
+   <span class="sub">Keep the light on the LDR constant. Records 300 raw samples at 10 Hz plus the moving average.</span>
+  </div>
+  <div id="noiseRes" class="sub"></div>
+  <div class="row">
+   <button id="btnRec" class="ghost">Start recording</button>
+   <button id="btnRecSave" class="ghost" disabled>Download run.csv</button>
+   <span class="sub" id="recInfo">Records every data line (1 per second). Cover/uncover the LDR and move in front of the PIR.</span>
+  </div>
+  <div class="row">
+   <button id="btnPing" class="ghost">Latency test (20 pings)</button>
+   <button id="btnComms" class="ghost">Download comms.csv</button>
+   <label><input id="chkSleep" type="checkbox" checked> CPU idle sleep enabled (untick to measure current without sleep)</label>
+  </div>
+ </div>
+
+ <h2>SETTINGS</h2>
+ <div class="card">
+  <div class="row">
+   <label>Lamp power (W)</label><input id="inPower" type="number" step="0.001" min="0" value="100">
+   <button id="btnPower" class="ghost">Set</button>
+   <span class="sub">100 W ≈ a real LED street lamp; the breadboard LED is about 0.045 W</span>
+  </div>
+  <div class="row">
+   <label>Price (c/kWh)</label><input id="inPrice" type="number" step="0.01" min="0" value="12">
+   <button id="btnPrice" class="ghost">Set</button>
+   <label><input id="chkLive" type="checkbox"> use live Finnish spot price (porssisahko.net, needs internet)</label>
+  </div>
+  <div class="row">
+   <button id="btnReset" class="ghost">Reset counters</button>
+   <span class="sub">Connecting restarts the board, so the counters start from zero.</span>
+  </div>
+ </div>
+
+ <h2>EVENT LOG</h2>
+ <div class="log" id="log"></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const DARK = 850, BRIGHT = 900;
+const STATES = ['WARMUP','OFF_BRIGHT','DARK_WAIT','ON','HOLD'];
+
+// ---------- formatting ----------
+function hms(s){s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+ return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0');}
+function fmtWh(w){return w<1000?w.toFixed(w<10?3:1)+' Wh':(w/1000).toFixed(3)+' kWh';}
+function fmtC(c){return c<1?c.toFixed(4)+' c':(c<100?c.toFixed(2)+' c':(c/100).toFixed(2)+' €');}
+function mean(a){return a.reduce((x,y)=>x+y,0)/a.length;}
+function std(a){const m=mean(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)*(y-m),0)/(a.length-1));}
+function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv'}));a.download=name;a.click();}
+
+// ---------- checksum (XOR of all chars before '*') ----------
+function xorCs(s){let c=0;for(let i=0;i<s.length;i++)c^=s.charCodeAt(i);return c;}
+function checkLine(line){
+ const i=line.lastIndexOf('*'); if(i<0||line.length<i+3) return null;
+ const body=line.slice(0,i), cs=parseInt(line.slice(i+1,i+3),16);
+ return xorCs(body)===cs?body:false;
+}
+
+// ---------- log ----------
+function log(line){
+ const el=$('log'); el.textContent+=line+'\n';
+ const lines=el.textContent.split('\n'); if(lines.length>300) el.textContent=lines.slice(-300).join('\n');
+ el.scrollTop=el.scrollHeight;
+}
+
+// ---------- chart ----------
+const hist=[];
+function drawChart(){
+ const c=$('chart'), g=c.getContext('2d'), W=c.width, H=c.height, pad=6;
+ g.clearRect(0,0,W,H);
+ const lo=600, hi=1023, y=v=>H-pad-(Math.min(hi,Math.max(lo,v))-lo)/(hi-lo)*(H-2*pad);
+ const n=120, dx=W/(n-1), start=n-hist.length;
+ hist.forEach((p,i)=>{ if(p.led){ g.fillStyle='#3A4440'; g.fillRect(Math.floor((start+i)*dx-dx/2),0,Math.ceil(dx)+1,H);} });
+ g.setLineDash([6,5]); g.lineWidth=1.5;
+ g.strokeStyle='#FFBE55'; g.beginPath(); g.moveTo(0,y(DARK)); g.lineTo(W,y(DARK)); g.stroke();
+ g.strokeStyle='#7F95A6'; g.beginPath(); g.moveTo(0,y(BRIGHT)); g.lineTo(W,y(BRIGHT)); g.stroke();
+ g.setLineDash([]); g.fillStyle='#B1C1CD'; g.font='12px Arial'; g.fillText('850',4,y(DARK)-4); g.fillText('900',4,y(BRIGHT)-4);
+ if(hist.length<2) return;
+ for(const [key,col,w] of [['raw','#7F95A6',1.2],['adc','#60DCD2',2.5]]){
+  g.strokeStyle=col; g.lineWidth=w; g.beginPath();
+  hist.forEach((p,i)=>{const X=(start+i)*dx, Y=y(p[key]); i?g.lineTo(X,Y):g.moveTo(X,Y);}); g.stroke();
+ }
+}
+
+// ---------- communication statistics ----------
+const comm={ok:0,bad:0,lost:0,lastSeq:null,times:[],rtt:[]};
+function commSeq(seq){
+ if(comm.lastSeq!==null && seq>comm.lastSeq+1) comm.lost+=seq-comm.lastSeq-1;
+ if(comm.lastSeq!==null && seq<comm.lastSeq){ comm.lost=0; } // board restarted
+ comm.lastSeq=seq;
+ const now=performance.now(); comm.times.push(now); while(comm.times.length&&now-comm.times[0]>10000) comm.times.shift();
+}
+function renderComm(){
+ $('cOk').textContent=comm.ok; $('cBad').textContent=comm.bad; $('cBad').className='val'+(comm.bad?' bad':'');
+ $('cLost').textContent=comm.lost; $('cLost').className='val'+(comm.lost?' bad':'');
+ const t=comm.times; $('cRate').textContent=t.length>1?((t.length-1)/((t[t.length-1]-t[0])/1000)).toFixed(2)+' lines/s':'-- lines/s';
+}
+
+// ---------- recording ----------
+let rec=null; const commLog=[];
+const RUN_HDR='pc_time_s,seq,state,led,raw,filtered,dark,pir,session_s,total_s,switch_ons,uptime_s,energy_Wh,cost_c,dark_Wh,dark_cost_c,price,power_W,sleep';
+let noise=null;
+
+// ---------- data ----------
+function handleLine(line){
+ line=line.trim(); if(!line) return;
+ const t=line[0];
+ if(t==='D'||t==='N'||t==='E'){
+  const body=checkLine(line);
+  if(body===false||body===null){ if(t==='D'){comm.bad++; renderComm();} commLog.push([performance.now()/1000,'bad',line]); return; }
+  const v=body.slice(2).split(',');
+  if(t==='D'){
+   const n=v.map(Number); if(n.length<18||n.some(isNaN)) { comm.bad++; renderComm(); return; }
+   comm.ok++; commSeq(n[0]); renderComm();
+   const d={seq:n[0],state:n[1],led:n[2]===1,raw:n[3],adc:n[4],dark:n[5]===1,pir:n[6]===1,session:n[7],total:n[8],count:n[9],uptime:n[10],
+     wh:n[11],cost:n[12],dwh:n[13],dcost:n[14],price:n[15],power:n[16],sleep:n[17]===1};
+   render(d);
+   hist.push({adc:d.adc,raw:d.raw,led:d.led}); if(hist.length>120) hist.shift(); drawChart();
+   if(rec){ rec.push([(performance.now()/1000).toFixed(3),...n].join(',')); $('recInfo').textContent='Recording… '+rec.length+' lines'; }
+  } else if(t==='N'){
+   if(noise){ noise.raw.push(Number(v[1])); noise.f.push(Number(v[2]));
+     $('noiseRes').textContent='Noise test running… '+noise.raw.length+' / 300';
+     if(noise.raw.length>=300) finishNoise(); }
+  } else if(t==='E'){
+   const id=v[0]; if(pending&&pending.id===id){ const r=performance.now()-pending.t; comm.rtt.push(r); commLog.push([performance.now()/1000,'rtt_ms',r.toFixed(2)]); pending.resolve(); }
+  }
+ } else if(line.startsWith('[')||line.startsWith('Commands')){
+  log(line);
+ }
+}
+
+function render(d){
+ $('hint').style.display='none';
+ const st=STATES[d.state]||'?';
+ $('state').textContent=st;
+ $('session').textContent=hms(d.session);
+ $('bigLbl').textContent=d.led?'LIGHT HAS BEEN ON FOR':'LIGHT WAS ON FOR (LAST TIME)';
+ const sw=d.count+(d.count===1?' switch-on':' switch-ons');
+ $('bigSub').textContent=sw+' • total '+hms(d.total);
+ $('bulb').classList.toggle('lit',d.led);
+ $('led').textContent=d.led?'ON':'OFF'; $('led').className='val '+(d.led?'on':'off');
+ const why={WARMUP:'PIR warming up (60 s)',OFF_BRIGHT:d.pir?'motion, but it is bright':'it is bright',DARK_WAIT:'dark, waiting for motion',ON:'dark and motion detected',HOLD:'dark, holding 30 s after motion'};
+ $('ledWhy').textContent=why[st]||'';
+ $('amb').textContent=d.dark?'DARK':'BRIGHT'; $('amb').className='val '+(d.dark?'on':'off');
+ $('adc').textContent='filtered '+d.adc+' • raw '+d.raw+' (dark < 850, bright > 900)';
+ if(st==='WARMUP'){$('mot').textContent='WARMING UP';$('mot').className='val';$('motSub').textContent=Math.max(0,60-d.uptime)+' s left – LED stays OFF';}
+ else{$('mot').textContent=d.pir?'DETECTED':'NONE';$('mot').className='val '+(d.pir?'on':'off');$('motSub').textContent='light holds 30 s after the last movement';}
+ $('total').textContent=hms(d.total); $('count').textContent=sw;
+ $('uptime').textContent=hms(d.uptime); $('sleepTxt').textContent='CPU idle sleep '+(d.sleep?'ON':'OFF');
+ $('energy').textContent=fmtWh(d.wh); $('energySub').textContent='at '+d.power+' W lamp power';
+ $('cost').textContent=fmtC(d.cost);
+ $('perHour').textContent=fmtC(d.power/1000*d.price); $('perHourSub').textContent=d.led?'the light is running now':'if the light were on';
+ $('price').textContent=d.price.toFixed(2)+' c/kWh';
+ $('pirBox').classList.remove('hidden');
+ $('dEnergy').textContent=fmtWh(d.dwh); $('dCost').textContent=fmtC(d.dcost);
+ $('pEnergy').textContent=fmtWh(d.wh);  $('pCost').textContent=fmtC(d.cost);
+ const mx=Math.max(d.dwh,d.wh,1e-9);
+ $('barDark').style.width=(d.dwh/mx*100)+'%'; $('barPir').style.width=(d.wh/mx*100)+'%';
+ $('saved').textContent=fmtWh(Math.max(0,d.dwh-d.wh));
+ $('savedSub').textContent=d.dwh>0?(((1-d.wh/d.dwh)*100).toFixed(0)+' % less energy • '+fmtC(Math.max(0,d.dcost-d.cost))+' saved'):'not dark yet';
+}
+
+// ---------- serial (Web Serial API) ----------
+let port=null, reader=null, writer=null, demo=null;
+async function send(cmd){
+ if(demo){demo.command(cmd);return;}
+ if(!writer) return;
+ await writer.write(cmd+'\n');
+}
+async function connect(){
+ if(port){await disconnect();return;}
+ try{ port=await navigator.serial.requestPort(); await port.open({baudRate:9600}); }
+ catch(e){ setState('Could not open port: '+(e.message||e),'bad'); port=null; return; }
+ stopDemo();
+ setState('Connected','ok'); $('btnConnect').textContent='Disconnect';
+ const enc=new TextEncoderStream(); enc.readable.pipeTo(port.writable); writer=enc.writable.getWriter();
+ const dec=new TextDecoderStream(); port.readable.pipeTo(dec.writable).catch(()=>{});
+ reader=dec.readable.getReader();
+ let buf='';
+ try{
+  while(true){
+   const {value,done}=await reader.read(); if(done) break;
+   buf+=value; let i;
+   while((i=buf.indexOf('\n'))>=0){ handleLine(buf.slice(0,i)); buf=buf.slice(i+1); }
+  }
+ }catch(e){ setState('Connection lost','bad'); }
+}
+async function disconnect(){
+ try{ if(reader){await reader.cancel();} }catch(e){}
+ try{ if(writer){await writer.close();} }catch(e){}
+ try{ await port.close(); }catch(e){}
+ port=reader=writer=null; setState('Not connected',''); $('btnConnect').textContent='Connect to board';
+}
+function setState(t,cls){ $('connState').textContent=t; $('connState').className='pill '+(cls||''); }
+
+// ---------- measurements ----------
+function finishNoise(){
+ const r=noise.raw, f=noise.f.slice(8); // skip filter fill-up
+ const rs=std(r), fs=std(f);
+ $('noiseRes').innerHTML='<table class="res"><tr><th></th><th>mean</th><th>std dev</th><th>min–max</th></tr>'+
+  '<tr><td>raw</td><td>'+mean(r).toFixed(1)+'</td><td>'+rs.toFixed(2)+'</td><td>'+Math.min(...r)+'–'+Math.max(...r)+'</td></tr>'+
+  '<tr><td>filtered</td><td>'+mean(f).toFixed(1)+'</td><td>'+fs.toFixed(2)+'</td><td>'+Math.min(...f)+'–'+Math.max(...f)+'</td></tr></table>'+
+  '<div class="sub">Noise reduced by '+(rs>0?((1-fs/rs)*100).toFixed(0):'0')+' %. Hysteresis gap 50 counts = '+(rs>0?(50/rs).toFixed(0):'∞')+' × raw std dev.</div>';
+ download('noise.csv','index,raw,filtered\n'+r.map((x,i)=>i+','+x+','+noise.f[i]).join('\n'));
+ noise=null; $('btnNoise').disabled=false;
+}
+$('btnNoise').onclick=()=>{ noise={raw:[],f:[]}; $('btnNoise').disabled=true; $('noiseRes').textContent='Noise test running… 0 / 300'; send('n'); };
+$('btnRec').onclick=()=>{
+ if(rec){ $('btnRec').textContent='Start recording'; $('btnRecSave').disabled=false; $('recInfo').textContent='Stopped: '+rec.length+' lines. Download run.csv.'; recDone=rec; rec=null; }
+ else { rec=[]; $('btnRec').textContent='Stop recording'; $('btnRecSave').disabled=true; }
+};
+let recDone=null;
+$('btnRecSave').onclick=()=>{ if(recDone) download('run.csv',RUN_HDR+'\n'+recDone.join('\n')); };
+let pending=null;
+$('btnPing').onclick=async()=>{
+ $('btnPing').disabled=true; comm.rtt=[]; let timeouts=0;
+ for(let i=0;i<20;i++){
+  const id=String(1000+i);
+  await new Promise(res=>{ pending={id,t:performance.now(),resolve:res}; send('e'+id); setTimeout(()=>{ if(pending&&pending.id===id){timeouts++;res();} },1000); });
+  pending=null; await new Promise(r=>setTimeout(r,100));
+ }
+ const a=comm.rtt;
+ $('cRtt').textContent=a.length?mean(a).toFixed(1)+' ms':'no reply';
+ $('cRttSub').textContent=a.length?('min '+Math.min(...a).toFixed(1)+' / max '+Math.max(...a).toFixed(1)+' ms • '+a.length+'/20 replies'+(timeouts?' • '+timeouts+' timeouts':'')):'check the connection';
+ $('btnPing').disabled=false;
+};
+$('btnComms').onclick=()=>{
+ const t=comm.times;
+ download('comms.csv','pc_time_s,type,value\n'+commLog.map(r=>r.join(',')).join('\n')+
+  '\nsummary,ok_lines,'+comm.ok+'\nsummary,checksum_errors,'+comm.bad+'\nsummary,lost_lines,'+comm.lost);
+};
+$('chkSleep').onchange=()=>send($('chkSleep').checked?'z1':'z0');
+
+// ---------- live spot price ----------
+let priceTimer=null;
+async function fetchSpotPrice(){
+ try{
+  const r=await fetch('https://api.porssisahko.net/v1/latest-prices.json'); const j=await r.json();
+  const now=Date.now();
+  const slot=(j.prices||[]).find(p=>now>=Date.parse(p.startDate)&&now<Date.parse(p.endDate));
+  if(!slot) throw new Error('no current price');
+  $('inPrice').value=slot.price.toFixed(2);
+  await send('p'+slot.price.toFixed(3));
+  $('priceSub').textContent='live spot price • updated '+new Date().toLocaleTimeString();
+ }catch(e){
+  $('priceSub').textContent='live price unavailable ('+(e.message||e)+') – set it manually';
+  $('chkLive').checked=false; clearInterval(priceTimer);
+ }
+}
+$('chkLive').onchange=()=>{
+ clearInterval(priceTimer);
+ if($('chkLive').checked){ fetchSpotPrice(); priceTimer=setInterval(fetchSpotPrice,15*60*1000); }
+ else $('priceSub').textContent='set manually';
+};
+
+// ---------- buttons ----------
+$('btnConnect').onclick=connect;
+$('btnPower').onclick=()=>send('w'+(parseFloat($('inPower').value)||0));
+$('btnPrice').onclick=()=>{ $('chkLive').checked=false; clearInterval(priceTimer); send('p'+(parseFloat($('inPrice').value)||0)); $('priceSub').textContent='set manually'; };
+$('btnReset').onclick=()=>{ if(confirm('Reset on-time, energy and cost counters?')) send('r'); };
+$('btnDemo').onclick=()=>{ demo?stopDemo():startDemo(); };
+if(!('serial' in navigator)){ $('noSerial').style.display='block'; $('btnConnect').disabled=true; }
+
+// ---------- demo mode: simulated board speaking the same protocol ----------
+function startDemo(){
+ if(port) return;
+ const s={t:0,seq:0,state:0,raw:950,f:950,dark:false,pir:false,hold:0,session:0,total:0,count:0,wh:0,cost:0,dwh:0,dcost:0,price:12,power:100,sleep:1,win:Array(8).fill(950),pirT:-99,nLeft:0,nIdx:0,nWin:null};
+ const st=()=> '['+hms(s.t)+'] ';
+ const out=b=>handleLine(b+'*'+xorCs(b).toString(16).toUpperCase().padStart(2,'0'));
+ const setSt=n=>{ if(n===s.state) return; const old=s.state; const wasOn=old===3||old===4; s.state=n; const on=n===3||n===4;
+   if(on&&!wasOn){s.session=0;s.count++;}
+   handleLine(st()+STATES[old]+' -> '+STATES[n]+' | ADC '+s.f+(!on&&wasOn?' | was on '+hms(s.session):'')); };
+ let sub=0;
+ demo={timer:setInterval(()=>{
+  // 10 Hz tick
+  if(s.state===4&&s.hold>0) s.hold--;
+  const noisy=()=> (s.nLeft?955:(s.t%90<30?955:(s.t%90<75?770:960)))+Math.round((Math.random()+Math.random()+Math.random()-1.5)*10);
+  if(s.nLeft){ const x=noisy(); if(!s.nWin) s.nWin=Array(8).fill(x); s.nWin.push(x); s.nWin.shift();
+    out('N,'+s.nIdx+','+x+','+Math.floor(s.nWin.reduce((a,b)=>a+b)/8)); s.nIdx++; if(--s.nLeft===0){ handleLine(st()+'Noise test done'); s.nWin=null; } }
+  if(++sub<10) return; sub=0;
+  s.t++; s.raw=noisy(); s.win.push(s.raw); s.win.shift(); s.f=Math.floor(s.win.reduce((a,b)=>a+b)/8);
+  if(s.f<DARK) s.dark=true; else if(s.f>BRIGHT) s.dark=false;
+  if(s.dark&&Math.random()<0.10) s.pirT=s.t; const prev=s.pir; s.pir=(s.t-s.pirT)<4;
+  if(s.pir&&!prev&&s.state) handleLine(st()+(s.dark?'Motion detected (dark)':'Motion detected (bright, LED stays OFF)'));
+  const whs=s.power/3600, on=()=>s.state===3||s.state===4;
+  if(on()){s.session++;s.total++;s.wh+=whs;s.cost+=whs/1000*s.price;}
+  if(s.dark){s.dwh+=whs;s.dcost+=whs/1000*s.price;}
+  switch(s.state){
+   case 0: if(s.t>=60) setSt(s.dark?2:1); break;
+   case 1: if(s.dark) setSt(2); break;
+   case 2: if(!s.dark) setSt(1); else if(s.pir) setSt(3); break;
+   case 3: if(!s.dark) setSt(1); else if(!s.pir){ s.hold=300; setSt(4);} break;
+   case 4: if(!s.dark) setSt(1); else if(s.pir) setSt(3); else if(s.hold===0) setSt(2); break;
+  }
+  out(['D',s.seq++,s.state,+on(),s.raw,s.f,+s.dark,+s.pir,s.session,s.total,s.count,s.t,s.wh.toFixed(5),s.cost.toFixed(6),s.dwh.toFixed(5),s.dcost.toFixed(6),s.price.toFixed(3),s.power.toFixed(3),s.sleep].join(','));
+ },100),
+ command(c){
+  if(c==='r'){Object.assign(s,{session:0,total:0,count:0,wh:0,cost:0,dwh:0,dcost:0}); handleLine(st()+'Counters reset');}
+  else if(c==='n'){ s.nLeft=300; s.nIdx=0; handleLine(st()+'Noise test started: keep the light constant for 30 s'); }
+  else if(c[0]==='p'){s.price=parseFloat(c.slice(1))||0; handleLine(st()+'Price '+s.price.toFixed(3)+' c/kWh');}
+  else if(c[0]==='w'){s.power=parseFloat(c.slice(1))||0; handleLine(st()+'Lamp power '+s.power+' W');}
+  else if(c[0]==='z'){s.sleep=c[1]==='0'?0:1; handleLine(st()+(s.sleep?'Sleep ON':'Sleep OFF'));}
+  else if(c[0]==='e'){ setTimeout(()=>out('E,'+c.slice(1)),3+Math.random()*4); }
+ }};
+ setState('Demo mode (simulated data)','ok'); $('btnDemo').textContent='Stop demo';
+ handleLine('[00:00:00] Smart Automatic Street Light - demo mode (simulated)');
+}
+function stopDemo(){ if(!demo) return; clearInterval(demo.timer); demo=null; $('btnDemo').textContent='Demo mode'; if(!port) setState('Not connected',''); }
+drawChart();
+</script>
+</body>
+</html>
