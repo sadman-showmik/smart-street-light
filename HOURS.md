@@ -1,7 +1,7 @@
 # Hours log
 
 Evidence for the contribution statement. Add a row for every work session.
-Target: at least 20 h per person, 80 h in total.
+Target: at least 20 h per person, 80 h in total. Recorded: 84 h.
 
 | Date | Person | Task | Hours |
 |---|---|---|---|
@@ -14,8 +14,7 @@ Target: at least 20 h per person, 80 h in total.
 
 | Person | Hours |
 |---|---|
-| **TODO** | |
-| **TODO** | |
-| **TODO** | |
-| **TODO** | |
-| **Total** | |
+| Jakob Balloch | 27 |
+| Jesse Koivulaakso | 28 |
+| Sadman Showmik | 29 |
+| **Total** | **84** |

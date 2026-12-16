@@ -1,17 +1,16 @@
 # Team agreement
 
-Jakob Balloch    
-Jesse Koivulaakso    
-Sadman Showmik  
+Group 15: Jakob Balloch, Jesse Koivulaakso, Sadman Showmik. The course plans for four
+students and at least 80 hours in total; the group of three recorded 84 hours.
 
 ## Members and responsibilities
 
 | Member | Main subsystem | Also owns testing of |
 |---|---|---|
-| **TODO** | Sensing: LDR and PIR, calibration, noise test | T1–T5 |
-| **TODO** | Firmware: registers, Timer1, interrupts, state machine | T6–T10, T17, T18 |
-| **TODO** | Communication and dashboard: protocol, checksum, Web Serial | T12–T15 |
-| **TODO** | Processing, energy and integration: filter analysis, current measurement, report | T11, T16 |
+| Jakob Balloch | Sensing: LDR and PIR, calibration, noise test | T1–T5 |
+| Jesse Koivulaakso | Firmware: registers, Timer1, interrupts, state machine | T6–T10, T17, T18 |
+| Sadman Showmik | Communication and dashboard: protocol, checksum, Web Serial | T12–T15 |
+| Sadman Showmik | Processing, energy and integration: filter analysis, current measurement, report | T11, T16 |
 
 Everyone must be able to explain the whole system, including every register line.
 

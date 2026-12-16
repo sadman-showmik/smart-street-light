@@ -4,33 +4,26 @@
 > the statement is correct. Be specific: name files, functions, measurements and
 > commits, so the claim can be checked in the GitHub history.
 
-## TODO (name)
+## Jakob Balloch
 
-- **Main responsibility:**
+- **Main responsibility:** Sensing: LDR and PIR, calibration, noise test (T1–T5)
 - **What I built or wrote:** (files, functions, hardware)
 - **Tests and measurements I did:**
-- **Hours (from HOURS.md):**
+- **Hours:** 27
 
-## TODO (name)
+## Jesse Koivulaakso
 
-- **Main responsibility:**
+- **Main responsibility:** Firmware: registers, Timer1, interrupts, state machine (T6–T10, T17, T18)
 - **What I built or wrote:**
 - **Tests and measurements I did:**
-- **Hours:**
+- **Hours:** 28
 
-## TODO (name)
+## Sadman Showmik
 
-- **Main responsibility:**
+- **Main responsibility:** Communication and dashboard; processing, energy and integration (T11–T16)
 - **What I built or wrote:**
 - **Tests and measurements I did:**
-- **Hours:**
-
-## TODO (name)
-
-- **Main responsibility:**
-- **What I built or wrote:**
-- **Tests and measurements I did:**
-- **Hours:**
+- **Hours:** 29
 
 ## Agreement
 
@@ -38,7 +31,6 @@ We confirm that this statement describes each member's contribution correctly.
 
 | Name | Date | Signature |
 |---|---|---|
-| | | |
-| | | |
-| | | |
-| | | |
+| Jakob Balloch | | |
+| Jesse Koivulaakso | | |
+| Sadman Showmik | | |
